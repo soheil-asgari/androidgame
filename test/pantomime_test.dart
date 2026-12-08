@@ -94,7 +94,6 @@ void main() {
     PantomimeGame newGame({int teams = 2}) => PantomimeGame(
       PantomimeSettings(
         teamNames: [for (var i = 1; i <= teams; i++) 'تیم $i'],
-        roundSeconds: 30,
       ),
       book(),
     );
@@ -115,7 +114,8 @@ void main() {
       expect(game.hasTurnSelection, isTrue);
       game.beginRound();
       expect(game.phase, PantomimePhase.playing);
-      expect(game.remainingSeconds, 30);
+      // Level 6 turns last 60 seconds.
+      expect(game.remainingSeconds, 60);
       expect(game.currentWord, isNotNull);
       expect(game.currentWord?.level, 6);
 
@@ -151,7 +151,6 @@ void main() {
       final game = PantomimeGame(
         PantomimeSettings(
           teamNames: const ['الف', 'ب'],
-          roundSeconds: 30,
           roundCount: 2,
         ),
         book(),
@@ -182,7 +181,6 @@ void main() {
       final game = PantomimeGame(
         PantomimeSettings(
           teamNames: const ['الف', 'ب'],
-          roundSeconds: 30,
           roundCount: 2,
         ),
         book(),
@@ -224,7 +222,7 @@ void main() {
 
     test('a choice with no cards does not start the turn', () {
       final game = PantomimeGame(
-        PantomimeSettings(teamNames: const ['یک', 'دو'], roundSeconds: 30),
+        PantomimeSettings(teamNames: const ['یک', 'دو']),
         PantomimeWordBook.fromJson([
           categoryJson('a', 'الف', perLevel: const {3: 2}),
         ]),
@@ -244,7 +242,7 @@ void main() {
 
     test('cards stay in the chosen category and level, and do not repeat', () {
       final game = PantomimeGame(
-        PantomimeSettings(teamNames: const ['یک', 'دو'], roundSeconds: 30),
+        PantomimeSettings(teamNames: const ['یک', 'دو']),
         PantomimeWordBook.fromJson([
           categoryJson('a', 'الف', perLevel: const {3: 2, 6: 2}),
           categoryJson('b', 'ب', perLevel: const {3: 2, 6: 2}),
@@ -265,7 +263,6 @@ void main() {
       final game = PantomimeGame(
         PantomimeSettings(
           teamNames: const ['یک', 'دو', 'سه'],
-          roundSeconds: 30,
         ),
         PantomimeWordBook.fromJson([
           categoryJson('a', 'الف', perLevel: const {3: 2}),
@@ -315,9 +312,10 @@ void main() {
       final game = newGame();
       addTearDown(game.dispose);
       game.selectTurn(category: game.categories.single, level: 3);
+      expect(game.roundSeconds, kPantomimeLevelSeconds[3]);
       game.beginRound();
 
-      await tester.pump(const Duration(seconds: 29));
+      await tester.pump(Duration(seconds: game.roundSeconds - 1));
       expect(game.phase, PantomimePhase.playing);
       expect(game.remainingSeconds, 1);
 

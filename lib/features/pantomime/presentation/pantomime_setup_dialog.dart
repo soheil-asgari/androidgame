@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../shared/utils/persian_digits.dart';
 import '../logic/pantomime_game.dart';
 
-/// Small setup dialog: team count, round count and round time.
+/// Small setup dialog: team count and round count.
 class PantomimeSetupDialog extends StatefulWidget {
   const PantomimeSetupDialog({super.key, required this.onStart});
 
@@ -21,7 +21,6 @@ class _PantomimeSetupDialogState extends State<PantomimeSetupDialog> {
 
   int _teamCount = 2;
   int _roundCount = 1;
-  int _roundSeconds = 60;
 
   void _start() {
     final names = [
@@ -29,18 +28,12 @@ class _PantomimeSetupDialogState extends State<PantomimeSetupDialog> {
     ];
     Navigator.of(context).pop();
     widget.onStart(
-      PantomimeSettings(
-        teamNames: names,
-        roundSeconds: _roundSeconds,
-        roundCount: _roundCount,
-      ),
+      PantomimeSettings(teamNames: names, roundCount: _roundCount),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     return AlertDialog(
       title: const Text('پانتومیم'),
       content: Column(
@@ -63,20 +56,6 @@ class _PantomimeSetupDialogState extends State<PantomimeSetupDialog> {
             max: _maxRounds,
             format: PersianDigits.format,
             onChanged: (v) => setState(() => _roundCount = v),
-          ),
-          const SizedBox(height: 12),
-          Text('زمان هر نوبت', style: textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final seconds in kPantomimeRoundOptions)
-                ChoiceChip(
-                  label: Text('${PersianDigits.format(seconds)} ثانیه'),
-                  selected: _roundSeconds == seconds,
-                  onSelected: (_) => setState(() => _roundSeconds = seconds),
-                ),
-            ],
           ),
         ],
       ),

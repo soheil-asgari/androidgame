@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart';
 
 import '../data/pantomime_word_book.dart';
 
-/// Round lengths offered on the setup screen, in seconds.
-const List<int> kPantomimeRoundOptions = [30, 60, 90];
+/// Turn length per difficulty level, in seconds. Tune the values here.
+const Map<int, int> kPantomimeLevelSeconds = {3: 40, 6: 60, 9: 80};
+
+/// The longest possible turn, in seconds.
+const int kPantomimeMaxSeconds = 80;
 
 /// Where the game currently is in its flow.
 enum PantomimePhase {
@@ -25,14 +28,9 @@ enum PantomimePhase {
 /// Settings chosen in the setup dialog.
 @immutable
 class PantomimeSettings {
-  const PantomimeSettings({
-    required this.teamNames,
-    required this.roundSeconds,
-    this.roundCount = 1,
-  });
+  const PantomimeSettings({required this.teamNames, this.roundCount = 1});
 
   final List<String> teamNames;
-  final int roundSeconds;
 
   /// How many times every team plays.
   final int roundCount;
@@ -83,7 +81,9 @@ class PantomimeGame extends ChangeNotifier {
 
   PantomimeTeam get currentTeam => teams[currentTeamIndex];
 
-  int get roundSeconds => settings.roundSeconds;
+  /// Turn length for the chosen level, falling back to the longest turn.
+  int get roundSeconds =>
+      kPantomimeLevelSeconds[currentLevel ?? 9] ?? kPantomimeMaxSeconds;
 
   bool get isLastTeam => currentTeamIndex == teams.length - 1;
 

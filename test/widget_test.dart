@@ -87,8 +87,6 @@ void main() {
     await tester.pump();
     expect(find.text('۴'), findsOneWidget);
 
-    await tester.tap(find.text('۳۰ ثانیه'));
-    await tester.pump();
     await tester.tap(find.text('شروع بازی'));
     await settlePhase(tester);
 
@@ -136,7 +134,11 @@ void main() {
       );
       expect(find.text('فیلم و سریال'), findsOneWidget);
       expect(find.text('$points امتیاز'), findsOneWidget);
-      expect(find.text('۰:۳۰'), findsOneWidget);
+      final seconds = switch (level) { 3 => 40, 6 => 60, _ => 80 };
+      expect(
+        find.text(PersianDigits.clock(seconds)),
+        findsOneWidget,
+      );
       // Correct ends the turn immediately and shows the round result.
       await tester.tap(find.text('درست'));
       await tester.pump();
@@ -168,6 +170,6 @@ void main() {
     await settlePhase(tester);
     await tester.tap(find.text('شروع نوبت'));
     await settlePhase(tester);
-    expect(find.text('۰:۳۰'), findsOneWidget);
+    expect(find.text(PersianDigits.clock(60)), findsOneWidget);
   });
 }
