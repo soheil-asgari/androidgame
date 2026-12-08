@@ -99,6 +99,7 @@ void main() {
         _ => 9,
       };
       final points = PersianDigits.format(level);
+      final totalScore = PersianDigits.format(level + (level / 2).round());
       final levelLabel = switch (level) {
         3 => 'آسان',
         6 => 'متوسط',
@@ -146,7 +147,8 @@ void main() {
       expect(find.text('وقت تمام شد!'), findsOneWidget);
       expect(
         find.text(
-          'تیم ${PersianDigits.format(turn)} در این نوبت $points امتیاز گرفت',
+          'تیم ${PersianDigits.format(turn)} در این نوبت '
+          '$points + ${PersianDigits.format((level / 2).round())} امتیاز گرفت',
         ),
         findsOneWidget,
       );
@@ -154,7 +156,8 @@ void main() {
       await settlePhase(tester);
     }
 
-    // Winner: the teams scored 3, 6, 9 and 9, so the two hard turns tie
+    // Winner: with the speed bonus the teams scored 5, 9, 14 and 14, so
+    // the two hard turns still tie
     expect(find.text('مساوی شد!'), findsOneWidget);
     expect(find.text('تیم ۳ و تیم ۴'), findsOneWidget);
 

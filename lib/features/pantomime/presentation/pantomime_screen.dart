@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../shared/utils/persian_digits.dart';
 import '../data/pantomime_word_book.dart';
 import '../logic/pantomime_game.dart';
@@ -40,6 +41,8 @@ class _PantomimeScreenState extends State<PantomimeScreen> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
+      // Same dark backdrop as the rest of the Pantomime screens.
+      barrierColor: AppColors.background.withValues(alpha: 0.85),
       builder: (_) => PantomimeSetupDialog(
         onStart: (settings) => _start(book, settings),
       ),
@@ -149,6 +152,9 @@ class _GameShell extends StatelessWidget {
           canPop: !playing,
           child: Scaffold(
             appBar: AppBar(
+              // The picker steps provide their own back button; showing the
+              // implicit one here would duplicate it.
+              automaticallyImplyLeading: false,
               title: Text(title),
               actions: [
                 IconButton(

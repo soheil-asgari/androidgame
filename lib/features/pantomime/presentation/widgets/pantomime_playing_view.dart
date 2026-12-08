@@ -20,7 +20,7 @@ class PantomimePlayingView extends StatelessWidget {
     final timerColor = urgent ? AppColors.secondary : AppColors.onSurface;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           Expanded(
@@ -29,7 +29,7 @@ class PantomimePlayingView extends StatelessWidget {
               child: _WordCard(key: ValueKey(word?.text), word: word),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Text(
             PersianDigits.clock(game.remainingSeconds),
             style: textTheme.displaySmall?.copyWith(
@@ -38,7 +38,7 @@ class PantomimePlayingView extends StatelessWidget {
               fontFeatures: const [FontFeature.enable('tnum')],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
@@ -48,7 +48,7 @@ class PantomimePlayingView extends StatelessWidget {
               backgroundColor: AppColors.surfaceHigh,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
@@ -65,7 +65,7 @@ class PantomimePlayingView extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(
                 child: FilledButton.tonal(
                   onPressed: game.skipWord,
@@ -86,10 +86,10 @@ class PantomimePlayingView extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           Text(
             'کلمه را نشان نده، فقط با حرکت بازی کن!',
-            style: textTheme.bodySmall?.copyWith(color: muted),
+            style: textTheme.bodyMedium?.copyWith(color: muted),
           ),
         ],
       ),
@@ -134,7 +134,7 @@ class _WordCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Text(
             word?.text ?? '',
             textAlign: TextAlign.center,

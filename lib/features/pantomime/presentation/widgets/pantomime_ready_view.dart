@@ -6,6 +6,9 @@ import '../../data/pantomime_word_book.dart';
 import '../../logic/pantomime_game.dart';
 import 'standings_list.dart';
 
+/// Shared spacing between the elements of the Pantomime screens.
+const double kPantomimeGap = 16;
+
 /// Difficulty labels by level value.
 const Map<int, String> kPantomimeLevelLabels = {
   3: 'آسان',
@@ -94,7 +97,7 @@ class _TurnIntroScreen extends StatelessWidget {
     final color = teamColor(game, team);
 
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           Expanded(
@@ -104,7 +107,10 @@ class _TurnIntroScreen extends StatelessWidget {
                 children: [
                   Text(
                     'نوبت تیم',
-                    style: textTheme.titleLarge?.copyWith(color: muted),
+                    style: textTheme.titleLarge?.copyWith(
+                      color: muted,
+                      fontSize: 22,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Container(
@@ -125,12 +131,15 @@ class _TurnIntroScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Text(
                     'راند ${PersianDigits.format(game.roundNumber)}',
-                    style: textTheme.headlineSmall?.copyWith(color: muted),
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: muted,
+                      fontSize: 22,
+                    ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 16),
                   Wrap(
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -217,7 +226,7 @@ class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
       children: [
         _StepHeader(title: 'دسته‌بندی را انتخاب کنید', onBack: widget.onBack),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: TextField(
             onChanged: (value) => setState(() => _query = value.trim()),
             decoration: const InputDecoration(
@@ -235,11 +244,11 @@ class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
                   ),
                 )
               : GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 3,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 16,
                     childAspectRatio: 0.9,
                   ),
                   itemCount: categories.length,
@@ -285,7 +294,7 @@ class _LevelPickerScreen extends StatelessWidget {
       children: [
         _StepHeader(title: 'درجه سختی را انتخاب کنید', onBack: onBack),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Text(
@@ -296,7 +305,7 @@ class _LevelPickerScreen extends StatelessWidget {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             children: [
               for (final level in kPantomimeLevels) ...[
                 _LevelCard(
@@ -307,13 +316,13 @@ class _LevelPickerScreen extends StatelessWidget {
                     onPick();
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
               ],
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             children: [
               FilledButton.icon(
@@ -324,11 +333,11 @@ class _LevelPickerScreen extends StatelessWidget {
                   child: Text('شروع نوبت', style: TextStyle(fontSize: 18)),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               Text(
                 'با فشردن دکمه، کارت اول نمایش داده می‌شود و زمان شروع می‌شود',
                 textAlign: TextAlign.center,
-                style: textTheme.bodySmall?.copyWith(color: muted),
+                style: textTheme.bodyMedium?.copyWith(color: muted),
               ),
             ],
           ),
@@ -338,7 +347,7 @@ class _LevelPickerScreen extends StatelessWidget {
   }
 }
 
-/// Shared header with a back button for picker steps.
+/// Shared header with the single back button for picker steps.
 class _StepHeader extends StatelessWidget {
   const _StepHeader({required this.title, required this.onBack});
 
@@ -350,7 +359,7 @@ class _StepHeader extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           IconButton(
@@ -362,7 +371,7 @@ class _StepHeader extends StatelessWidget {
             child: Text(
               title,
               textAlign: TextAlign.center,
-              style: textTheme.headlineSmall,
+              style: textTheme.titleLarge?.copyWith(fontSize: 22),
             ),
           ),
           const SizedBox(width: 48),
@@ -396,12 +405,19 @@ class _CategoryCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: selected
-              ? accent.withValues(alpha: 0.25)
-              : accent.withValues(alpha: 0.08),
+          // Soft gradient of the card's own accent colour, with white text
+          // on top for strong contrast.
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [
+              accent.withValues(alpha: selected ? 0.95 : 0.70),
+              accent.withValues(alpha: selected ? 0.70 : 0.45),
+            ],
+          ),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? accent : accent.withValues(alpha: 0.4),
+            color: selected ? Colors.white : accent.withValues(alpha: 0.6),
             width: selected ? 3 : 2,
           ),
         ),
@@ -410,18 +426,19 @@ class _CategoryCard extends StatelessWidget {
           children: [
             Text(
               category.emoji ?? kPantomimeDefaultCategoryEmoji,
-              style: const TextStyle(fontSize: 28),
+              style: const TextStyle(fontSize: 36),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Flexible(
               child: Text(
                 category.name,
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(
-                  color: selected ? accent : AppColors.onSurfaceMuted,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   height: 1.2,
                 ),
               ),
