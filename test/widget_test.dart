@@ -99,7 +99,6 @@ void main() {
         _ => 9,
       };
       final points = PersianDigits.format(level);
-      final totalScore = PersianDigits.format(level + (level / 2).round());
       final levelLabel = switch (level) {
         3 => 'آسان',
         6 => 'متوسط',

@@ -27,19 +27,31 @@ Map<String, dynamic> categoryJson(
 
 void main() {
   group('PantomimeWordBook', () {
-    test('ships 3 categories with 50 words each over 3 levels', () {
+    test('ships 8 categories with 45+ words each over 3 levels', () {
       final raw = File(PantomimeWordBook.assetPath).readAsStringSync();
       final book = PantomimeWordBook.fromJson(jsonDecode(raw) as List<dynamic>);
 
-      expect(book.categories.map((c) => c.id), ['movies', 'objects', 'jobs']);
-      expect(book.words.length, 150);
+      expect(
+        book.categories.map((c) => c.id),
+        [
+          'movies',
+          'food',
+          'objects',
+          'places',
+          'general',
+          'abstract',
+          'proverbs',
+          'jobs',
+        ],
+      );
       for (final category in book.categories) {
-        expect(book.query(categoryId: category.id).length, 50);
+        expect(category.emoji, isNotNull);
         expect(category.levels.map((l) => l.level), kPantomimeLevels);
         for (final level in kPantomimeLevels) {
           expect(
             book.query(categoryId: category.id, levels: {level}).length,
-            greaterThan(0),
+            greaterThanOrEqualTo(15),
+            reason: '${category.id} level $level',
           );
         }
       }
