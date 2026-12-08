@@ -20,12 +20,16 @@ class PantomimeRoundResultView extends StatelessWidget {
   Widget build(BuildContext context) {
     final team = game.currentTeam;
     final score = PersianDigits.format(team.lastRoundScore);
+    final bonus = game.roundSpeedBonus;
+    final scoreText = bonus > 0
+        ? '${PersianDigits.format(team.lastRoundScore - bonus)} + ${PersianDigits.format(bonus)}'
+        : score;
 
     return _ResultScaffold(
       icon: Icons.timer_off_rounded,
       color: AppColors.tertiary,
       title: 'وقت تمام شد!',
-      subtitle: '${team.name} در این نوبت $score امتیاز گرفت',
+      subtitle: '${team.name} در این نوبت $scoreText امتیاز گرفت',
       game: game,
       highlight: team,
       primaryLabel: game.isLastTurn ? 'مشاهده نتایج' : 'تیم بعدی',

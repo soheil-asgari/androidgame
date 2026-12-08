@@ -10,6 +10,18 @@ const Map<int, int> kPantomimeLevelSeconds = {3: 40, 6: 60, 9: 80};
 /// The longest possible turn, in seconds.
 const int kPantomimeMaxSeconds = 80;
 
+/// Speed bonus, as a percentage of the word's points, when the word is
+/// guessed immediately. Tune the value here.
+const int kPantomimeSpeedBonusMaxPercent = 50;
+
+/// Bonus points for guessing with [remaining] of [total] seconds still left.
+/// Linear: a full turn left gives the maximum bonus, no time left gives 0.
+int speedBonus(int points, int remaining, int total) {
+  if (total <= 0 || points <= 0 || remaining <= 0) return 0;
+  final fraction = (remaining / total).clamp(0.0, 1.0);
+  return (points * kPantomimeSpeedBonusMaxPercent / 100 * fraction).round();
+}
+
 /// Where the game currently is in its flow.
 enum PantomimePhase {
   /// Waiting for the next team to take the device and press start.
@@ -68,6 +80,9 @@ class PantomimeGame extends ChangeNotifier {
 
   /// Points scored in the most recent turn (the word's level, or 0).
   int roundScore = 0;
+
+  /// Speed-bonus part of [roundScore], for the round result screen.
+  int roundSpeedBonus = 0;
   PantomimeWord? currentWord;
 
   /// Category chosen for the current turn.
@@ -133,10 +148,15 @@ class PantomimeGame extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Awards the word's points and ends the turn immediately.
+  /// Awards the word's points plus the speed bonus and ends the turn at once.
   void markCorrect() {
     if (phase != PantomimePhase.playing || currentWord == null) return;
-    roundScore += currentWord!.level;
+    roundSpeedBonus = speedBonus(
+      currentWord!.level,
+      remainingSeconds,
+      roundSeconds,
+    );
+    roundScore += currentWord!.level + roundSpeedBonus;
     _closeRound();
   }
 
@@ -144,6 +164,7 @@ class PantomimeGame extends ChangeNotifier {
   void skipWord() {
     if (phase != PantomimePhase.playing) return;
     roundScore = 0;
+    roundSpeedBonus = 0;
     _closeRound();
   }
 
@@ -158,6 +179,7 @@ class PantomimeGame extends ChangeNotifier {
     if (phase != PantomimePhase.roundEnded) return;
     currentTeamIndex++;
     roundScore = 0;
+    roundSpeedBonus = 0;
     currentWord = null;
     // Every team picks again for its own turn.
     _deck = const [];
@@ -193,6 +215,7 @@ class PantomimeGame extends ChangeNotifier {
     roundNumber = 1;
     remainingSeconds = 0;
     roundScore = 0;
+    roundSpeedBonus = 0;
     currentWord = null;
     phase = PantomimePhase.ready;
     notifyListeners();

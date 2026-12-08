@@ -119,15 +119,17 @@ void main() {
       expect(game.currentWord, isNotNull);
       expect(game.currentWord?.level, 6);
 
-      // Correct ends the turn immediately with the word's points.
+      // Correct ends the turn immediately with the word's points plus the
+      // maximum speed bonus (guessed with the full time left).
       final first = game.currentWord;
       game.markCorrect();
       expect(game.phase, PantomimePhase.roundEnded);
-      expect(game.roundScore, 6);
+      expect(game.roundScore, 9); // 6 + 3 bonus (6 * 50%)
+      expect(game.roundSpeedBonus, 3);
       expect(game.currentWord, first);
 
-      expect(game.teams[0].score, 6);
-      expect(game.teams[0].lastRoundScore, 6);
+      expect(game.teams[0].score, 9);
+      expect(game.teams[0].lastRoundScore, 9);
 
       game.nextRound();
       expect(game.phase, PantomimePhase.ready);
@@ -330,15 +332,64 @@ void main() {
       game.selectTurn(category: game.categories.single, level: 3);
       game.beginRound();
 
-      // No ticks, so all 30 seconds are still left.
+      // No ticks, so all 40 seconds are still left: full speed bonus.
       game.markCorrect();
       game.endRound();
 
-      expect(game.teams[0].lastRoundScore, 3);
-      expect(game.teams[0].score, 3);
+      expect(game.teams[0].lastRoundScore, 5); // 3 + 2 bonus
+      expect(game.roundSpeedBonus, 2);
+      expect(game.teams[0].score, 5);
 
       game.nextRound();
-      expect(game.teams[0].score, 3);
+      expect(game.teams[0].score, 5);
+    });
+
+    test('speed bonus scales with remaining time and is capped', () {
+      // Full time left -> the maximum bonus of 50%.
+      expect(speedBonus(6, 60, 60), 3);
+      // Half the time left -> half of the maximum bonus.
+      expect(speedBonus(6, 30, 60), 2); // 1.5 rounded
+      // One second left -> about zero.
+      expect(speedBonus(6, 1, 60), lessThan(1));
+      // No time left -> no bonus.
+      expect(speedBonus(6, 0, 60), 0);
+      // Degenerate inputs.
+      expect(speedBonus(0, 30, 60), 0);
+      expect(speedBonus(6, 30, 0), 0);
+      // Never exceeds the configured maximum percentage.
+      expect(
+        speedBonus(9, 80, 80),
+        (9 * kPantomimeSpeedBonusMaxPercent / 100).round(),
+      );
+    });
+
+    test('skipping yields no bonus', () {
+      final game = newGame();
+      addTearDown(game.dispose);
+      game.selectTurn(category: game.categories.single, level: 6);
+      game.beginRound();
+      game.skipWord();
+      expect(game.roundScore, 0);
+      expect(game.roundSpeedBonus, 0);
+      expect(game.teams[0].lastRoundScore, 0);
+    });
+
+    test('the bonus is reset between turns', () {
+      final game = newGame();
+      addTearDown(game.dispose);
+      final category = game.categories.single;
+      game.selectTurn(category: category, level: 6);
+      game.beginRound();
+      game.markCorrect();
+      expect(game.roundSpeedBonus, 3);
+      game.nextRound();
+
+      game.selectTurn(category: category, level: 9);
+      game.beginRound();
+      game.endRound(); // Times out with 0 points and 0 bonus.
+      expect(game.roundScore, 0);
+      expect(game.roundSpeedBonus, 0);
+      expect(game.teams[1].lastRoundScore, 0);
     });
 
     test('restart clears scores and keeps the teams', () {
