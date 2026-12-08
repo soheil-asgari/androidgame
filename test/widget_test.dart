@@ -137,23 +137,9 @@ void main() {
       expect(find.text('فیلم و سریال'), findsOneWidget);
       expect(find.text('$points امتیاز'), findsOneWidget);
       expect(find.text('۰:۳۰'), findsOneWidget);
+      // Correct ends the turn immediately and shows the round result.
       await tester.tap(find.text('درست'));
       await tester.pump();
-      expect(
-        find.text('تیم ${PersianDigits.format(turn)} · $points امتیاز'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('رد شدن'));
-      await tester.pump();
-      expect(
-        find.text('تیم ${PersianDigits.format(turn)} · $points امتیاز'),
-        findsOneWidget,
-      );
-
-      // Timer runs out
-      await tester.pump(const Duration(seconds: 30));
-      await settlePhase(tester);
-
       expect(find.text('وقت تمام شد!'), findsOneWidget);
       expect(
         find.text(

@@ -7,16 +7,6 @@ import '../data/pantomime_word_book.dart';
 /// Round lengths offered on the setup screen, in seconds.
 const List<int> kPantomimeRoundOptions = [30, 60, 90];
 
-/// Extra points (0 to 3) awarded for guessing fast, proportional to the
-/// time left when the round ends. Tune the cap or the ratio here.
-int pantomimeSpeedBonus({
-  required int remainingSeconds,
-  required int roundSeconds,
-}) {
-  if (roundSeconds <= 0 || remainingSeconds <= 0) return 0;
-  return (3 * remainingSeconds / roundSeconds).floor().clamp(0, 3);
-}
-
 /// Where the game currently is in its flow.
 enum PantomimePhase {
   /// Waiting for the next team to take the device and press start.
@@ -25,7 +15,7 @@ enum PantomimePhase {
   /// A team is acting; the timer is running.
   playing,
 
-  /// Time is up; the round score board is shown.
+  /// The turn is over; the round score board is shown.
   roundEnded,
 
   /// Every team has played; the winner is shown.
@@ -57,7 +47,8 @@ class PantomimeTeam {
   int lastRoundScore = 0;
 }
 
-/// State machine for one full game: each team takes a single timed turn.
+/// State machine for one full game: each team takes a single timed turn
+/// consisting of exactly one word.
 class PantomimeGame extends ChangeNotifier {
   PantomimeGame(this.settings, this._book)
     : teams = settings.teamNames.map(PantomimeTeam.new).toList();
@@ -76,10 +67,9 @@ class PantomimeGame extends ChangeNotifier {
   /// Round number currently in progress, starting at 1.
   int roundNumber = 1;
   int remainingSeconds = 0;
-  int roundScore = 0;
 
-  /// Speed bonus of the most recent turn (0 to 3).
-  int roundSpeedBonus = 0;
+  /// Points scored in the most recent turn (the word's level, or 0).
+  int roundScore = 0;
   PantomimeWord? currentWord;
 
   /// Category chosen for the current turn.
@@ -143,19 +133,18 @@ class PantomimeGame extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Awards the level's points and moves to the next card.
+  /// Awards the word's points and ends the turn immediately.
   void markCorrect() {
     if (phase != PantomimePhase.playing || currentWord == null) return;
     roundScore += currentWord!.level;
-    _drawWord();
-    notifyListeners();
+    _closeRound();
   }
 
-  /// Moves to the next card without a point.
+  /// Ends the turn with 0 points.
   void skipWord() {
     if (phase != PantomimePhase.playing) return;
-    _drawWord();
-    notifyListeners();
+    roundScore = 0;
+    _closeRound();
   }
 
   /// Ends the turn early and banks the round score.
@@ -169,7 +158,6 @@ class PantomimeGame extends ChangeNotifier {
     if (phase != PantomimePhase.roundEnded) return;
     currentTeamIndex++;
     roundScore = 0;
-    roundSpeedBonus = 0;
     currentWord = null;
     // Every team picks again for its own turn.
     _deck = const [];
@@ -205,7 +193,6 @@ class PantomimeGame extends ChangeNotifier {
     roundNumber = 1;
     remainingSeconds = 0;
     roundScore = 0;
-    roundSpeedBonus = 0;
     currentWord = null;
     phase = PantomimePhase.ready;
     notifyListeners();
@@ -223,15 +210,10 @@ class PantomimeGame extends ChangeNotifier {
   void _closeRound() {
     _timer?.cancel();
     _timer = null;
-    roundSpeedBonus = pantomimeSpeedBonus(
-      remainingSeconds: remainingSeconds,
-      roundSeconds: roundSeconds,
-    );
     remainingSeconds = 0;
-    final total = roundScore + roundSpeedBonus;
     currentTeam
-      ..score += total
-      ..lastRoundScore = total;
+      ..score += roundScore
+      ..lastRoundScore = roundScore;
     phase = PantomimePhase.roundEnded;
     notifyListeners();
   }
