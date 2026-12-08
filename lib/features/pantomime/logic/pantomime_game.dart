@@ -7,6 +7,16 @@ import '../data/pantomime_word_book.dart';
 /// Round lengths offered on the setup screen, in seconds.
 const List<int> kPantomimeRoundOptions = [30, 60, 90];
 
+/// Extra points (0 to 3) awarded for guessing fast, proportional to the
+/// time left when the round ends. Tune the cap or the ratio here.
+int pantomimeSpeedBonus({
+  required int remainingSeconds,
+  required int roundSeconds,
+}) {
+  if (roundSeconds <= 0 || remainingSeconds <= 0) return 0;
+  return (3 * remainingSeconds / roundSeconds).floor().clamp(0, 3);
+}
+
 /// Where the game currently is in its flow.
 enum PantomimePhase {
   /// Waiting for the next team to take the device and press start.
@@ -60,6 +70,9 @@ class PantomimeGame extends ChangeNotifier {
   int currentTeamIndex = 0;
   int remainingSeconds = 0;
   int roundScore = 0;
+
+  /// Speed bonus of the most recent turn (0 to 3).
+  int roundSpeedBonus = 0;
   PantomimeWord? currentWord;
 
   /// Category chosen for the current turn.
@@ -146,6 +159,7 @@ class PantomimeGame extends ChangeNotifier {
     if (phase != PantomimePhase.roundEnded) return;
     currentTeamIndex++;
     roundScore = 0;
+    roundSpeedBonus = 0;
     currentWord = null;
     // Every team picks again for its own turn.
     _deck = const [];
@@ -174,6 +188,7 @@ class PantomimeGame extends ChangeNotifier {
     currentTeamIndex = 0;
     remainingSeconds = 0;
     roundScore = 0;
+    roundSpeedBonus = 0;
     currentWord = null;
     phase = PantomimePhase.ready;
     notifyListeners();
@@ -191,10 +206,15 @@ class PantomimeGame extends ChangeNotifier {
   void _closeRound() {
     _timer?.cancel();
     _timer = null;
+    roundSpeedBonus = pantomimeSpeedBonus(
+      remainingSeconds: remainingSeconds,
+      roundSeconds: roundSeconds,
+    );
     remainingSeconds = 0;
+    final total = roundScore + roundSpeedBonus;
     currentTeam
-      ..score += roundScore
-      ..lastRoundScore = roundScore;
+      ..score += total
+      ..lastRoundScore = total;
     phase = PantomimePhase.roundEnded;
     notifyListeners();
   }

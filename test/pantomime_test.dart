@@ -126,9 +126,11 @@ void main() {
       game.skipWord();
       expect(game.roundScore, 6);
 
+      // Ends with the full 30 seconds left, so the speed bonus is 3.
       game.endRound();
       expect(game.phase, PantomimePhase.roundEnded);
-      expect(game.teams[0].score, 6);
+      expect(game.teams[0].score, 9);
+      expect(game.roundSpeedBonus, 3);
 
       game.nextRound();
       expect(game.phase, PantomimePhase.ready);
@@ -140,7 +142,8 @@ void main() {
       game.beginRound();
       game.markCorrect();
       game.endRound();
-      expect(game.teams[1].score, 9);
+      // 9 points plus the full speed bonus of 3.
+      expect(game.teams[1].score, 12);
       game.nextRound();
       expect(game.phase, PantomimePhase.finished);
       expect(game.winners.single.name, 'تیم 2');
@@ -250,6 +253,25 @@ void main() {
       expect(game.remainingSeconds, 0);
     });
 
+    test('ending early adds a speed bonus to the round score', () {
+      final game = newGame();
+      addTearDown(game.dispose);
+      game.selectTurn(category: game.categories.single, level: 3);
+      game.beginRound();
+
+      // No ticks, so all 30 seconds are still left.
+      game.markCorrect();
+      game.endRound();
+
+      expect(game.roundSpeedBonus, 3);
+      expect(game.teams[0].lastRoundScore, 6);
+      expect(game.teams[0].score, 6);
+
+      game.nextRound();
+      expect(game.roundSpeedBonus, 0);
+      expect(game.teams[0].score, 6);
+    });
+
     test('restart clears scores and keeps the teams', () {
       final game = newGame();
       addTearDown(game.dispose);
@@ -276,6 +298,30 @@ void main() {
       }
 
       expect(game.winners.length, 3);
+    });
+  });
+
+  group('pantomimeSpeedBonus', () {
+    test('is 0 when no time is left', () {
+      expect(pantomimeSpeedBonus(remainingSeconds: 0, roundSeconds: 60), 0);
+      expect(pantomimeSpeedBonus(remainingSeconds: 0, roundSeconds: 30), 0);
+    });
+
+    test('is 3 only when almost the whole round was left', () {
+      expect(pantomimeSpeedBonus(remainingSeconds: 60, roundSeconds: 60), 3);
+      expect(pantomimeSpeedBonus(remainingSeconds: 59, roundSeconds: 60), 2);
+    });
+
+    test('grows proportionally with remaining time', () {
+      expect(pantomimeSpeedBonus(remainingSeconds: 30, roundSeconds: 60), 1);
+      expect(pantomimeSpeedBonus(remainingSeconds: 45, roundSeconds: 60), 2);
+      expect(pantomimeSpeedBonus(remainingSeconds: 1, roundSeconds: 30), 0);
+    });
+
+    test('is never negative or above 3', () {
+      expect(pantomimeSpeedBonus(remainingSeconds: -5, roundSeconds: 60), 0);
+      expect(pantomimeSpeedBonus(remainingSeconds: 300, roundSeconds: 60), 3);
+      expect(pantomimeSpeedBonus(remainingSeconds: 10, roundSeconds: 0), 0);
     });
   });
 
