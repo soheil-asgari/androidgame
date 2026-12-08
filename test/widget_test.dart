@@ -80,10 +80,11 @@ void main() {
     );
 
     // Steppers: teams 2 -> 4, rounds stays at 1. pump only: the loading
-    // spinner behind the dialog never settles.
-    await tester.tap(find.byIcon(Icons.add_circle_outline_rounded).first);
+    // spinner behind the dialog never settles. The teams row is first in
+    // the tree, so its plus button comes first.
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.add_circle_outline_rounded).first);
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pump();
     expect(find.text('۴'), findsOneWidget);
 
