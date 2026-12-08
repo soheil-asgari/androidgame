@@ -91,29 +91,60 @@ void main() {
     await settlePhase(tester);
 
     for (var turn = 1; turn <= 4; turn++) {
-      // Ready: hand the device over
-      expect(find.text('دستگاه را به این تیم بدهید'), findsOneWidget);
-      await tester.tap(find.text('شروع نوبت'));
-      await settlePhase(tester);
+      // Ready: pick a category and a level, then hand the device over
+      final level = switch (turn) {
+        1 => 3,
+        2 => 6,
+        _ => 9,
+      };
+      final points = PersianDigits.format(level);
 
-      // Playing: a card is shown and the countdown runs
-      final words = testBook().words.map((w) => w.text);
+      Future<void> tapVisible(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await settlePhase(tester);
+      }
+
+      expect(find.text('دسته‌بندی'), findsOneWidget);
+      expect(find.text('درجه سختی'), findsOneWidget);
+      // With nothing chosen the turn cannot start.
+      await tapVisible(find.text('شروع نوبت'));
+      expect(find.text('۰:۳۰'), findsNothing);
+      expect(find.text('درست'), findsNothing);
+
+      await tapVisible(find.text('فیلم و سریال'));
+      // A category alone is not enough either.
+      await tapVisible(find.text('شروع نوبت'));
+      expect(find.text('درست'), findsNothing);
+
+      await tapVisible(find.text('آسان · ۳ امتیاز'));
+      // Changing the level keeps the category.
+      await tapVisible(find.textContaining('· $points امتیاز'));
+      await tapVisible(find.text('شروع نوبت'));
+
+      // Playing: a card from the chosen category and level, countdown runs
+      final words = testBook()
+          .query(categoryId: 'movies', levels: {level})
+          .map((w) => w.text);
       expect(
         words.any((w) => find.text(w).evaluate().isNotEmpty),
         isTrue,
-        reason: 'a card from the word list should be on screen',
+        reason: 'a card from the chosen category and level should be on screen',
       );
+      expect(find.text('فیلم و سریال'), findsOneWidget);
+      expect(find.text('$points امتیاز'), findsOneWidget);
       expect(find.text('۰:۳۰'), findsOneWidget);
       await tester.tap(find.text('درست'));
       await tester.pump();
       expect(
-        find.text('تیم ${PersianDigits.format(turn)} · ۱ امتیاز'),
+        find.text('تیم ${PersianDigits.format(turn)} · $points امتیاز'),
         findsOneWidget,
       );
       await tester.tap(find.text('رد شدن'));
       await tester.pump();
       expect(
-        find.text('تیم ${PersianDigits.format(turn)} · ۱ امتیاز'),
+        find.text('تیم ${PersianDigits.format(turn)} · $points امتیاز'),
         findsOneWidget,
       );
 
@@ -124,7 +155,7 @@ void main() {
       expect(find.text('وقت تمام شد!'), findsOneWidget);
       expect(
         find.text(
-          'تیم ${PersianDigits.format(turn)} در این نوبت ۱ امتیاز گرفت',
+          'تیم ${PersianDigits.format(turn)} در این نوبت $points امتیاز گرفت',
         ),
         findsOneWidget,
       );
@@ -132,14 +163,23 @@ void main() {
       await settlePhase(tester);
     }
 
-    // Winner: all four scored the same, so it is a draw
+    // Winner: the teams scored 3, 6, 9 and 9, so the two hard turns tie
     expect(find.text('مساوی شد!'), findsOneWidget);
-    expect(find.text('تیم ۱ و تیم ۲ و تیم ۳ و تیم ۴'), findsOneWidget);
+    expect(find.text('تیم ۳ و تیم ۴'), findsOneWidget);
 
     await tester.tap(find.text('بازی دوباره'));
     await settlePhase(tester);
-    expect(find.text('دستگاه را به این تیم بدهید'), findsOneWidget);
+    expect(find.text('دسته‌بندی'), findsOneWidget);
+    expect(find.text('درست'), findsNothing);
 
+    await tester.tap(find.text('اشیا'));
+    await settlePhase(tester);
+    await tester.ensureVisible(find.text('متوسط · ۶ امتیاز'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('متوسط · ۶ امتیاز'));
+    await settlePhase(tester);
+    await tester.ensureVisible(find.text('شروع نوبت'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('شروع نوبت'));
     await settlePhase(tester);
     expect(find.text('۰:۳۰'), findsOneWidget);

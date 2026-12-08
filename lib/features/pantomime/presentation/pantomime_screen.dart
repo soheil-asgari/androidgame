@@ -52,7 +52,10 @@ class _PantomimeScreenState extends State<PantomimeScreen> {
           if (game != null) {
             return _GameShell(game: game, onClose: _newGame);
           }
-          return PantomimeSetup(book: book, onStart: (settings) => _start(book, settings));
+          return PantomimeSetup(
+            book: book,
+            onStart: (settings) => _start(book, settings),
+          );
         }
 
         final textTheme = Theme.of(context).textTheme;
@@ -80,7 +83,9 @@ class _PantomimeScreenState extends State<PantomimeScreen> {
                         Text(
                           'در حال آماده‌سازی کارت‌ها…',
                           style: textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -137,9 +142,9 @@ class _GameShell extends StatelessWidget {
                 PantomimePhase.ready => PantomimeReadyView(game: game),
                 PantomimePhase.playing => PantomimePlayingView(game: game),
                 PantomimePhase.roundEnded => PantomimeRoundResultView(
-                    game: game,
-                    onNext: game.nextRound,
-                  ),
+                  game: game,
+                  onNext: game.nextRound,
+                ),
                 PantomimePhase.finished => const SizedBox.shrink(),
               },
             ),
@@ -149,4 +154,3 @@ class _GameShell extends StatelessWidget {
     );
   }
 }
-

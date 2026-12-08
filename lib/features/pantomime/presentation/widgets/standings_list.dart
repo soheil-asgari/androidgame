@@ -84,7 +84,9 @@ class _StandingsRow extends StatelessWidget {
           Expanded(
             child: Text(
               team.name,
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           Text(

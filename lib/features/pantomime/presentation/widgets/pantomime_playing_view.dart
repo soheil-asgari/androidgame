@@ -117,16 +117,22 @@ class _WordCard extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              word?.categoryName ?? '',
-              style: textTheme.labelLarge?.copyWith(color: AppColors.primary),
-            ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _CardTag(
+                text: word?.categoryName ?? '',
+                color: AppColors.primary,
+              ),
+              _CardTag(
+                text: word == null
+                    ? ''
+                    : '${PersianDigits.format(word!.level)} امتیاز',
+                color: AppColors.tertiary,
+              ),
+            ],
           ),
           const SizedBox(height: 24),
           Text(
@@ -139,6 +145,28 @@ class _WordCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CardTag extends StatelessWidget {
+  const _CardTag({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color),
       ),
     );
   }

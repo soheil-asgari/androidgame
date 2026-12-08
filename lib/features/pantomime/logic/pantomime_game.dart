@@ -46,20 +46,27 @@ class PantomimeTeam {
 /// State machine for one full game: each team takes a single timed turn.
 class PantomimeGame extends ChangeNotifier {
   PantomimeGame(this.settings, this._book)
-    : teams = settings.teamNames.map(PantomimeTeam.new).toList() {
-    _deck = _book.shuffled();
-  }
+    : teams = settings.teamNames.map(PantomimeTeam.new).toList();
 
   final PantomimeSettings settings;
   final PantomimeWordBook _book;
 
   final List<PantomimeTeam> teams;
 
+  /// Texts already shown in this game.
+  final Set<String> _usedWords = {};
+
   PantomimePhase phase = PantomimePhase.ready;
   int currentTeamIndex = 0;
   int remainingSeconds = 0;
   int roundScore = 0;
   PantomimeWord? currentWord;
+
+  /// Category chosen for the current turn.
+  PantomimeCategory? currentCategory;
+
+  /// Difficulty chosen for the current turn.
+  int? currentLevel;
 
   List<PantomimeWord> _deck = const [];
   Timer? _timer;
@@ -70,6 +77,25 @@ class PantomimeGame extends ChangeNotifier {
 
   bool get isLastTeam => currentTeamIndex == teams.length - 1;
 
+  /// Categories the current team can pick from.
+  List<PantomimeCategory> get categories => _book.categories;
+
+  /// True once a category and a level are chosen.
+  bool get hasTurnSelection => currentCategory != null && currentLevel != null;
+
+  /// Chooses the cards for the current turn; [level] may still be undecided.
+  /// Ignored once the turn is running.
+  void selectTurn({required PantomimeCategory category, int? level}) {
+    if (phase != PantomimePhase.ready) return;
+    if (level != null && !kPantomimeLevels.contains(level)) {
+      throw ArgumentError.value(level, 'level', 'Not a difficulty level');
+    }
+    currentCategory = category;
+    currentLevel = level;
+    _deck = const [];
+    notifyListeners();
+  }
+
   /// Teams with the highest score; more than one on a draw.
   List<PantomimeTeam> get winners {
     final best = teams.map((t) => t.score).reduce((a, b) => a > b ? a : b);
@@ -79,17 +105,25 @@ class PantomimeGame extends ChangeNotifier {
   /// Starts the current team's turn and the countdown.
   void beginRound() {
     if (phase != PantomimePhase.ready) return;
+    if (!hasTurnSelection) return;
     phase = PantomimePhase.playing;
     remainingSeconds = roundSeconds;
     _drawWord();
+    // Nothing to play with unless a first card could be drawn.
+    if (currentWord == null) {
+      remainingSeconds = 0;
+      phase = PantomimePhase.ready;
+      notifyListeners();
+      return;
+    }
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
     notifyListeners();
   }
 
-  /// Awards a point and moves to the next card.
+  /// Awards the level's points and moves to the next card.
   void markCorrect() {
-    if (phase != PantomimePhase.playing) return;
-    roundScore++;
+    if (phase != PantomimePhase.playing || currentWord == null) return;
+    roundScore += currentWord!.level;
     _drawWord();
     notifyListeners();
   }
@@ -113,6 +147,10 @@ class PantomimeGame extends ChangeNotifier {
     currentTeamIndex++;
     roundScore = 0;
     currentWord = null;
+    // Every team picks again for its own turn.
+    _deck = const [];
+    currentCategory = null;
+    currentLevel = null;
     if (currentTeamIndex >= teams.length) {
       phase = PantomimePhase.finished;
     } else {
@@ -124,7 +162,10 @@ class PantomimeGame extends ChangeNotifier {
   /// Resets scores so the same teams can play again.
   void restart() {
     _timer?.cancel();
-    _deck = _book.shuffled();
+    _deck = const [];
+    _usedWords.clear();
+    currentCategory = null;
+    currentLevel = null;
     for (final team in teams) {
       team
         ..score = 0
@@ -158,12 +199,41 @@ class PantomimeGame extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Draws the next card, or leaves [currentWord] null when there is none.
   void _drawWord() {
     if (_deck.isEmpty) {
-      _deck = _book.shuffled(notFirst: currentWord);
+      var deck = _drawDeck();
+      if (deck.isEmpty) {
+        // Every card of this category and level has been played; start over.
+        final seen = _book.query(
+          categoryId: currentCategory?.id,
+          levels: {?currentLevel},
+        );
+        _usedWords.removeAll(seen.map((w) => w.text));
+        deck = _drawDeck();
+      }
+      if (deck.isEmpty) {
+        currentWord = null;
+        return;
+      }
+      // Keep the current card from coming straight back.
+      if (deck.length > 1 && deck.last.text == currentWord?.text) {
+        deck.insert(0, deck.removeLast());
+      }
+      _deck = deck;
     }
     currentWord = _deck.removeLast();
+    _usedWords.add(currentWord!.text);
   }
+
+  List<PantomimeWord> _drawDeck() => _book
+      .shuffled(
+        notFirst: currentWord,
+        categoryId: currentCategory?.id,
+        levels: {?currentLevel},
+      )
+      .where((w) => !_usedWords.contains(w.text))
+      .toList();
 
   @override
   void dispose() {

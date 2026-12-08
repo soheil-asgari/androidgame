@@ -7,7 +7,11 @@ import 'standings_list.dart';
 
 /// Score board shown after a team's turn ends.
 class PantomimeRoundResultView extends StatelessWidget {
-  const PantomimeRoundResultView({super.key, required this.game, required this.onNext});
+  const PantomimeRoundResultView({
+    super.key,
+    required this.game,
+    required this.onNext,
+  });
 
   final PantomimeGame game;
   final VoidCallback onNext;
@@ -97,55 +101,56 @@ class _ResultScaffold extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     final content = Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-          child: Column(
-            children: [
-              const Spacer(),
-              Icon(icon, size: 72, color: color),
-              const SizedBox(height: 16),
-              Text(title, style: textTheme.headlineMedium),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 32),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text('جدول امتیازات', style: textTheme.titleMedium),
-              ),
-              const SizedBox(height: 12),
-              StandingsList(game: game, highlight: highlight),
-              const Spacer(),
-              FilledButton(
-                onPressed: onPrimary,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(primaryLabel, style: const TextStyle(fontSize: 18)),
-                ),
-              ),
-              if (secondaryLabel != null) ...[
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: onSecondary,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(secondaryLabel!, style: const TextStyle(fontSize: 18)),
-                  ),
-                ),
-              ],
-            ],
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      child: Column(
+        children: [
+          const Spacer(),
+          Icon(icon, size: 72, color: color),
+          const SizedBox(height: 16),
+          Text(title, style: textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: textTheme.bodyLarge?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-        );
+          const SizedBox(height: 32),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text('جدول امتیازات', style: textTheme.titleMedium),
+          ),
+          const SizedBox(height: 12),
+          StandingsList(game: game, highlight: highlight),
+          const Spacer(),
+          FilledButton(
+            onPressed: onPrimary,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(primaryLabel, style: const TextStyle(fontSize: 18)),
+            ),
+          ),
+          if (secondaryLabel != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: onSecondary,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  secondaryLabel!,
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
 
     if (!standalone) {
       return content;
     }
-    return Scaffold(
-      body: SafeArea(child: content),
-    );
+    return Scaffold(body: SafeArea(child: content));
   }
 }

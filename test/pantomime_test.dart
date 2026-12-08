@@ -88,7 +88,7 @@ void main() {
 
   group('PantomimeGame', () {
     PantomimeWordBook book() => PantomimeWordBook.fromJson([
-      categoryJson('a', 'الف', perLevel: const {3: 3}),
+      categoryJson('a', 'الف', perLevel: const {3: 3, 6: 3, 9: 3}),
     ]);
 
     PantomimeGame newGame({int teams = 2}) => PantomimeGame(
@@ -106,6 +106,12 @@ void main() {
       expect(game.phase, PantomimePhase.ready);
       expect(game.currentTeam.name, 'تیم 1');
 
+      // A turn cannot start before a category and a level are chosen.
+      game.beginRound();
+      expect(game.phase, PantomimePhase.ready);
+
+      game.selectTurn(category: game.categories.single, level: 6);
+      expect(game.hasTurnSelection, isTrue);
       game.beginRound();
       expect(game.phase, PantomimePhase.playing);
       expect(game.remainingSeconds, 30);
@@ -113,30 +119,126 @@ void main() {
 
       final first = game.currentWord;
       game.markCorrect();
-      expect(game.roundScore, 1);
+      expect(game.roundScore, 6);
       expect(game.currentWord, isNot(first));
+      expect(game.currentWord?.level, 6);
 
       game.skipWord();
-      expect(game.roundScore, 1);
+      expect(game.roundScore, 6);
 
       game.endRound();
       expect(game.phase, PantomimePhase.roundEnded);
-      expect(game.teams[0].score, 1);
+      expect(game.teams[0].score, 6);
 
       game.nextRound();
       expect(game.phase, PantomimePhase.ready);
       expect(game.currentTeam.name, 'تیم 2');
+      expect(game.currentCategory, isNull);
+      expect(game.currentLevel, isNull);
 
+      game.selectTurn(category: game.categories.single, level: 9);
       game.beginRound();
+      game.markCorrect();
       game.endRound();
+      expect(game.teams[1].score, 9);
       game.nextRound();
       expect(game.phase, PantomimePhase.finished);
-      expect(game.winners.single.name, 'تیم 1');
+      expect(game.winners.single.name, 'تیم 2');
+    });
+
+    test('a choice with no cards does not start the turn', () {
+      final game = PantomimeGame(
+        PantomimeSettings(teamNames: const ['یک', 'دو'], roundSeconds: 30),
+        PantomimeWordBook.fromJson([
+          categoryJson('a', 'الف', perLevel: const {3: 2}),
+        ]),
+      );
+      addTearDown(game.dispose);
+      game.selectTurn(category: game.categories.single, level: 9);
+      expect(game.hasTurnSelection, isTrue);
+
+      game.beginRound();
+      expect(game.phase, PantomimePhase.ready);
+      expect(game.currentWord, isNull);
+      expect(game.remainingSeconds, 0);
+
+      // No timer was started, so no stray tick can end anything.
+      expect(game.phase, PantomimePhase.ready);
+    });
+
+    test('cards stay in the chosen category and level, and do not repeat', () {
+      final game = PantomimeGame(
+        PantomimeSettings(teamNames: const ['یک', 'دو'], roundSeconds: 30),
+        PantomimeWordBook.fromJson([
+          categoryJson('a', 'الف', perLevel: const {3: 2, 6: 2}),
+          categoryJson('b', 'ب', perLevel: const {3: 2, 6: 2}),
+        ]),
+      );
+      addTearDown(game.dispose);
+      game.selectTurn(category: game.categories[1], level: 6);
+      game.beginRound();
+
+      final seen = <String>{};
+      for (var i = 0; i < 2; i++) {
+        final word = game.currentWord!;
+        expect(word.categoryId, 'b');
+        expect(word.level, 6);
+        expect(seen.add(word.text), isTrue);
+        game.markCorrect();
+      }
+      // Pool is exhausted after two cards; a third draw would repeat.
+      expect(seen.length, 2);
+    });
+
+    test('draws again once every card of the choice has been used', () {
+      final game = PantomimeGame(
+        PantomimeSettings(teamNames: const ['یک', 'دو'], roundSeconds: 30),
+        PantomimeWordBook.fromJson([
+          categoryJson('a', 'الف', perLevel: const {3: 2}),
+        ]),
+      );
+      addTearDown(game.dispose);
+      game.selectTurn(category: game.categories.single, level: 3);
+      game.beginRound();
+
+      final first = game.currentWord!.text;
+      game.markCorrect();
+      final second = game.currentWord!.text;
+      expect(second, isNot(first));
+      game.markCorrect();
+      // Pool exhausted, so the choice is reshuffled and play continues.
+      expect(game.currentWord, isNotNull);
+      expect({first, second}, contains(game.currentWord!.text));
+      expect(game.roundScore, 6);
+      game.markCorrect();
+      expect(game.roundScore, 9);
+    });
+
+    test('selectTurn is ignored while playing and rejects unknown levels', () {
+      final game = newGame();
+      addTearDown(game.dispose);
+      final category = game.categories.single;
+
+      game.selectTurn(category: category, level: 3);
+      game.selectTurn(category: category);
+      expect(game.currentLevel, isNull);
+      expect(game.hasTurnSelection, isFalse);
+      expect(
+        () => game.selectTurn(category: category, level: 5),
+        throwsArgumentError,
+      );
+
+      game.selectTurn(category: category, level: 3);
+      game.beginRound();
+      game.selectTurn(category: category, level: 9);
+      expect(game.currentLevel, 3);
+      expect(game.currentWord?.level, 3);
     });
 
     testWidgets('timer ends the round when time runs out', (tester) async {
       final game = newGame();
       addTearDown(game.dispose);
+      game.selectTurn(category: game.categories.single, level: 3);
       game.beginRound();
 
       await tester.pump(const Duration(seconds: 29));
@@ -151,6 +253,7 @@ void main() {
     test('restart clears scores and keeps the teams', () {
       final game = newGame();
       addTearDown(game.dispose);
+      game.selectTurn(category: game.categories.single, level: 3);
       game.beginRound();
       game.markCorrect();
       game.endRound();
@@ -158,21 +261,19 @@ void main() {
       game.restart();
       expect(game.phase, PantomimePhase.ready);
       expect(game.currentTeamIndex, 0);
+      expect(game.currentCategory, isNull);
       expect(game.teams.every((t) => t.score == 0), isTrue);
     });
 
     test('draw yields several winners', () {
       final game = newGame(teams: 3);
       addTearDown(game.dispose);
-      game.beginRound();
-      game.endRound();
-      game.nextRound();
-      game.beginRound();
-      game.endRound();
-      game.nextRound();
-      game.beginRound();
-      game.endRound();
-      game.nextRound();
+      for (var turn = 0; turn < 3; turn++) {
+        game.selectTurn(category: game.categories.single, level: 3);
+        game.beginRound();
+        game.endRound();
+        game.nextRound();
+      }
 
       expect(game.winners.length, 3);
     });
