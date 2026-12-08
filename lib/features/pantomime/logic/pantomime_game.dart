@@ -32,16 +32,20 @@ enum PantomimePhase {
   finished,
 }
 
-/// Settings chosen on the setup screen.
+/// Settings chosen in the setup dialog.
 @immutable
 class PantomimeSettings {
   const PantomimeSettings({
     required this.teamNames,
     required this.roundSeconds,
+    this.roundCount = 1,
   });
 
   final List<String> teamNames;
   final int roundSeconds;
+
+  /// How many times every team plays.
+  final int roundCount;
 }
 
 /// Per-team running total and the result of the most recent turn.
@@ -68,6 +72,9 @@ class PantomimeGame extends ChangeNotifier {
 
   PantomimePhase phase = PantomimePhase.ready;
   int currentTeamIndex = 0;
+
+  /// Round number currently in progress, starting at 1.
+  int roundNumber = 1;
   int remainingSeconds = 0;
   int roundScore = 0;
 
@@ -89,6 +96,9 @@ class PantomimeGame extends ChangeNotifier {
   int get roundSeconds => settings.roundSeconds;
 
   bool get isLastTeam => currentTeamIndex == teams.length - 1;
+
+  /// True when the current turn is the very last one of the game.
+  bool get isLastTurn => isLastTeam && roundNumber >= settings.roundCount;
 
   /// Categories the current team can pick from.
   List<PantomimeCategory> get categories => _book.categories;
@@ -154,7 +164,7 @@ class PantomimeGame extends ChangeNotifier {
     _closeRound();
   }
 
-  /// Advances to the next team, or to the winner screen after the last one.
+  /// Advances to the next turn, or to the winner screen after the last one.
   void nextRound() {
     if (phase != PantomimePhase.roundEnded) return;
     currentTeamIndex++;
@@ -166,7 +176,13 @@ class PantomimeGame extends ChangeNotifier {
     currentCategory = null;
     currentLevel = null;
     if (currentTeamIndex >= teams.length) {
-      phase = PantomimePhase.finished;
+      currentTeamIndex = 0;
+      if (roundNumber >= settings.roundCount) {
+        phase = PantomimePhase.finished;
+      } else {
+        roundNumber++;
+        phase = PantomimePhase.ready;
+      }
     } else {
       phase = PantomimePhase.ready;
     }
@@ -186,6 +202,7 @@ class PantomimeGame extends ChangeNotifier {
         ..lastRoundScore = 0;
     }
     currentTeamIndex = 0;
+    roundNumber = 1;
     remainingSeconds = 0;
     roundScore = 0;
     roundSpeedBonus = 0;

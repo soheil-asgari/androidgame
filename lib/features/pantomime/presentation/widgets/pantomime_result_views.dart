@@ -33,7 +33,7 @@ class PantomimeRoundResultView extends StatelessWidget {
       subtitle: '${team.name} در این نوبت $scoreLabel امتیاز گرفت',
       game: game,
       highlight: team,
-      primaryLabel: game.isLastTeam ? 'مشاهده نتایج' : 'تیم بعدی',
+      primaryLabel: game.isLastTurn ? 'مشاهده نتایج' : 'تیم بعدی',
       onPrimary: onNext,
     );
   }

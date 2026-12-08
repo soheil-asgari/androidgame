@@ -99,11 +99,12 @@ void main() {
       book(),
     );
 
-    test('each team plays once, then the winner is announced', () {
+    test('each team plays once per round, then the winner is announced', () {
       final game = newGame();
       addTearDown(game.dispose);
 
       expect(game.phase, PantomimePhase.ready);
+      expect(game.roundNumber, 1);
       expect(game.currentTeam.name, 'تیم 1');
 
       // A turn cannot start before a category and a level are chosen.
@@ -147,6 +148,81 @@ void main() {
       game.nextRound();
       expect(game.phase, PantomimePhase.finished);
       expect(game.winners.single.name, 'تیم 2');
+    });
+
+    test('every team plays once per round over several rounds', () {
+      final game = PantomimeGame(
+        PantomimeSettings(
+          teamNames: const ['الف', 'ب'],
+          roundSeconds: 30,
+          roundCount: 2,
+        ),
+        book(),
+      );
+      addTearDown(game.dispose);
+      final category = game.categories.single;
+
+      for (var round = 1; round <= 2; round++) {
+        expect(game.roundNumber, round);
+        for (var turn = 0; turn < 2; turn++) {
+          game.selectTurn(category: category, level: 3);
+          game.beginRound();
+          game.markCorrect();
+          game.endRound();
+          game.nextRound();
+        }
+        if (round < 2) {
+          expect(game.phase, PantomimePhase.ready);
+          expect(game.roundNumber, round + 1);
+          expect(game.currentTeam.name, 'الف');
+        }
+      }
+
+      expect(game.phase, PantomimePhase.finished);
+    });
+
+    test('isLastTurn is true only on the very last turn', () {
+      final game = PantomimeGame(
+        PantomimeSettings(
+          teamNames: const ['الف', 'ب'],
+          roundSeconds: 30,
+          roundCount: 2,
+        ),
+        book(),
+      );
+      addTearDown(game.dispose);
+      final category = game.categories.single;
+
+      game.selectTurn(category: category, level: 3);
+      expect(game.isLastTurn, isFalse);
+      game.beginRound();
+      game.endRound();
+      game.nextRound();
+      expect(game.isLastTurn, isFalse);
+
+      // Second team of the first round: still not last.
+      game.selectTurn(category: category, level: 3);
+      game.beginRound();
+      game.endRound();
+      game.nextRound();
+      expect(game.roundNumber, 2);
+      expect(game.isLastTurn, isFalse);
+
+      // Team 1 of round 2: still not last.
+      game.selectTurn(category: category, level: 3);
+      game.beginRound();
+      expect(game.isLastTurn, isFalse);
+      game.endRound();
+      game.nextRound();
+
+      // Last team of the second round.
+      game.selectTurn(category: category, level: 3);
+      game.beginRound();
+      expect(game.isLastTurn, isTrue);
+      game.endRound();
+      expect(game.isLastTurn, isTrue);
+      game.nextRound();
+      expect(game.phase, PantomimePhase.finished);
     });
 
     test('a choice with no cards does not start the turn', () {

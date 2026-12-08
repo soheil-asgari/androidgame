@@ -72,21 +72,23 @@ void main() {
     );
     await settlePhase(tester);
 
-    // Setup
-    expect(find.text('تنظیمات بازی'), findsOneWidget);
-    expect(find.text('۱۵۳ کارت از فیلم و سریال، اشیا، شغل‌ها'), findsOneWidget);
+    // Setup dialog opens automatically over the empty screen.
+    expect(find.text('تعداد تیم‌ها'), findsOneWidget);
     expect(
-      Directionality.of(tester.element(find.text('تنظیمات بازی'))),
+      Directionality.of(tester.element(find.text('تعداد تیم‌ها'))),
       TextDirection.rtl,
     );
-    await tester.tap(find.text('۴ تیم'));
-    await tester.pumpAndSettle();
-    expect(find.text('نام تیم ۴'), findsOneWidget);
+
+    // Steppers: teams 2 -> 4, rounds stays at 1. pump only: the loading
+    // spinner behind the dialog never settles.
+    await tester.tap(find.byIcon(Icons.add_circle_outline_rounded).first);
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.add_circle_outline_rounded).first);
+    await tester.pump();
+    expect(find.text('۴'), findsOneWidget);
+
     await tester.tap(find.text('۳۰ ثانیه'));
-    await tester.pumpAndSettle();
-    // The start button sits below the fold on a phone; scroll down to it.
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(find.text('شروع بازی'));
     await settlePhase(tester);
 

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../shared/utils/persian_digits.dart';
 import '../data/pantomime_word_book.dart';
 import '../logic/pantomime_game.dart';
-import 'pantomime_setup.dart';
+import 'pantomime_setup_dialog.dart';
 import 'widgets/pantomime_playing_view.dart';
 import 'widgets/pantomime_ready_view.dart';
 import 'widgets/pantomime_result_views.dart';
@@ -22,6 +22,10 @@ class PantomimeScreen extends StatefulWidget {
 class _PantomimeScreenState extends State<PantomimeScreen> {
   late final Future<PantomimeWordBook> _book = widget.loadBook();
   PantomimeGame? _game;
+  bool _setupShown = false;
+
+  /// Book kept around for opening the setup dialog outside the builder.
+  PantomimeWordBook? _bookForDialog;
 
   @override
   void dispose() {
@@ -29,15 +33,29 @@ class _PantomimeScreenState extends State<PantomimeScreen> {
     super.dispose();
   }
 
+  void _showSetupDialog() {
+    final book = _bookForDialog;
+    if (book == null) return;
+    _setupShown = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PantomimeSetupDialog(
+        onStart: (settings) => _start(book, settings),
+      ),
+    );
+  }
+
   void _start(PantomimeWordBook book, PantomimeSettings settings) {
     setState(() => _game = PantomimeGame(settings, book));
   }
 
-  /// Drops the current game and returns to the setup screen.
+  /// Drops the current game and returns to the setup dialog.
   void _newGame() {
     setState(() {
       _game?.dispose();
       _game = null;
+      _setupShown = false;
     });
   }
 
@@ -52,10 +70,13 @@ class _PantomimeScreenState extends State<PantomimeScreen> {
           if (game != null) {
             return _GameShell(game: game, onClose: _newGame);
           }
-          return PantomimeSetup(
-            book: book,
-            onStart: (settings) => _start(book, settings),
-          );
+          if (!_setupShown) {
+            // Open the setup dialog once the word book has loaded.
+            _bookForDialog = book;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showSetupDialog();
+            });
+          }
         }
 
         final textTheme = Theme.of(context).textTheme;
