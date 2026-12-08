@@ -48,7 +48,7 @@ class _PantomimeSetupState extends State<PantomimeSetup> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    final categories = widget.book.categories.values.toList();
+    final categories = widget.book.categories.map((c) => c.name).toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('پانتومیم')),
@@ -83,8 +83,9 @@ class _PantomimeSetupState extends State<PantomimeSetup> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: TextField(
                     controller: _nameControllers[i],
-                    textInputAction:
-                        i == _teamCount - 1 ? TextInputAction.done : TextInputAction.next,
+                    textInputAction: i == _teamCount - 1
+                        ? TextInputAction.done
+                        : TextInputAction.next,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.groups_rounded),
                       hintText: 'نام تیم ${PersianDigits.format(i + 1)}',

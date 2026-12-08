@@ -76,7 +76,10 @@ class PantomimePlayingView extends StatelessWidget {
                     padding: EdgeInsets.symmetric(vertical: 6),
                     child: Text(
                       'رد شدن',
-                      style: TextStyle(fontSize: 20, color: AppColors.onSurface),
+                      style: TextStyle(
+                        fontSize: 20,
+                        color: AppColors.onSurface,
+                      ),
                     ),
                   ),
                 ),
@@ -84,7 +87,10 @@ class PantomimePlayingView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text('کلمه را نشان نده، فقط با حرکت بازی کن!', style: textTheme.bodySmall?.copyWith(color: muted)),
+          Text(
+            'کلمه را نشان نده، فقط با حرکت بازی کن!',
+            style: textTheme.bodySmall?.copyWith(color: muted),
+          ),
         ],
       ),
     );
@@ -118,7 +124,7 @@ class _WordCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              word?.categoryLabel ?? '',
+              word?.categoryName ?? '',
               style: textTheme.labelLarge?.copyWith(color: AppColors.primary),
             ),
           ),

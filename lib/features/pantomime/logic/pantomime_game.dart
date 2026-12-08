@@ -25,7 +25,10 @@ enum PantomimePhase {
 /// Settings chosen on the setup screen.
 @immutable
 class PantomimeSettings {
-  const PantomimeSettings({required this.teamNames, required this.roundSeconds});
+  const PantomimeSettings({
+    required this.teamNames,
+    required this.roundSeconds,
+  });
 
   final List<String> teamNames;
   final int roundSeconds;
@@ -157,7 +160,7 @@ class PantomimeGame extends ChangeNotifier {
 
   void _drawWord() {
     if (_deck.isEmpty) {
-      _deck = _book.shuffled(currentWord);
+      _deck = _book.shuffled(notFirst: currentWord);
     }
     currentWord = _deck.removeLast();
   }

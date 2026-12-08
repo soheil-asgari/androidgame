@@ -9,14 +9,24 @@ import 'package:party_games/shared/utils/persian_digits.dart';
 
 /// Fake word list, so the widget test needs no asset IO.
 PantomimeWordBook testBook() {
-  final json = <String, dynamic>{
-    for (final entry in {'movies': 'فیلم و سریال', 'objects': 'اشیا', 'jobs': 'شغل‌ها'}.entries)
-      entry.key: {
-        'label': entry.value,
-        'words': [for (var i = 0; i < 50; i++) '${entry.value} $i'],
+  return PantomimeWordBook.fromJson([
+    for (final entry in {
+      'movies': 'فیلم و سریال',
+      'objects': 'اشیا',
+      'jobs': 'شغل‌ها',
+    }.entries)
+      {
+        'id': entry.key,
+        'name': entry.value,
+        'levels': [
+          for (final level in kPantomimeLevels)
+            {
+              'level': level,
+              'words': [for (var i = 0; i < 17; i++) '${entry.value} $i'],
+            },
+        ],
       },
-  };
-  return PantomimeWordBook.fromJson(json);
+  ]);
 }
 
 /// Pumps one frame plus the animations triggered by a phase change.
@@ -26,7 +36,9 @@ Future<void> settlePhase(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('Home shows a card for each game in RTL', (WidgetTester tester) async {
+  testWidgets('Home shows a card for each game in RTL', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const PartyGamesApp());
 
     expect(
@@ -62,8 +74,11 @@ void main() {
 
     // Setup
     expect(find.text('تنظیمات بازی'), findsOneWidget);
-    expect(find.text('۱۵۰ کارت از فیلم و سریال، اشیا، شغل‌ها'), findsOneWidget);
-    expect(Directionality.of(tester.element(find.text('تنظیمات بازی'))), TextDirection.rtl);
+    expect(find.text('۱۵۳ کارت از فیلم و سریال، اشیا، شغل‌ها'), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.text('تنظیمات بازی'))),
+      TextDirection.rtl,
+    );
     await tester.tap(find.text('۴ تیم'));
     await tester.pumpAndSettle();
     expect(find.text('نام تیم ۴'), findsOneWidget);
@@ -108,7 +123,9 @@ void main() {
 
       expect(find.text('وقت تمام شد!'), findsOneWidget);
       expect(
-        find.text('تیم ${PersianDigits.format(turn)} در این نوبت ۱ امتیاز گرفت'),
+        find.text(
+          'تیم ${PersianDigits.format(turn)} در این نوبت ۱ امتیاز گرفت',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.text(turn < 4 ? 'تیم بعدی' : 'مشاهده نتایج'));
