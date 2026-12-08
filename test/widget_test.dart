@@ -100,6 +100,11 @@ void main() {
         _ => 9,
       };
       final points = PersianDigits.format(level);
+      final levelLabel = switch (level) {
+        3 => 'آسان',
+        6 => 'متوسط',
+        _ => 'سخت',
+      };
 
       Future<void> tapVisible(Finder finder) async {
         await tester.ensureVisible(finder);
@@ -108,21 +113,16 @@ void main() {
         await settlePhase(tester);
       }
 
-      expect(find.text('دسته‌بندی'), findsOneWidget);
-      expect(find.text('درجه سختی'), findsOneWidget);
-      // With nothing chosen the turn cannot start.
-      await tapVisible(find.text('شروع نوبت'));
-      expect(find.text('۰:۳۰'), findsNothing);
-      expect(find.text('درست'), findsNothing);
+      // Intro: hand the device over to the next team.
+      await tapVisible(find.text('ادامه'));
 
+      // Category picker: nothing chosen yet, so the turn cannot start.
+      expect(find.text('دسته‌بندی را انتخاب کنید'), findsOneWidget);
       await tapVisible(find.text('فیلم و سریال'));
-      // A category alone is not enough either.
-      await tapVisible(find.text('شروع نوبت'));
-      expect(find.text('درست'), findsNothing);
 
-      await tapVisible(find.text('آسان · ۳ امتیاز'));
-      // Changing the level keeps the category.
-      await tapVisible(find.textContaining('· $points امتیاز'));
+      // Level picker: pick a level, then start the turn.
+      expect(find.text('درجه سختی را انتخاب کنید'), findsOneWidget);
+      await tapVisible(find.text(levelLabel));
       await tapVisible(find.text('شروع نوبت'));
 
       // Playing: a card from the chosen category and level, countdown runs
@@ -171,17 +171,15 @@ void main() {
 
     await tester.tap(find.text('بازی دوباره'));
     await settlePhase(tester);
-    expect(find.text('دسته‌بندی'), findsOneWidget);
-    expect(find.text('درست'), findsNothing);
-
+    expect(find.text('ادامه'), findsOneWidget);
+    await tester.tap(find.text('ادامه'));
+    await settlePhase(tester);
+    expect(find.text('دسته‌بندی را انتخاب کنید'), findsOneWidget);
     await tester.tap(find.text('اشیا'));
     await settlePhase(tester);
-    await tester.ensureVisible(find.text('متوسط · ۶ امتیاز'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('متوسط · ۶ امتیاز'));
+    expect(find.text('درجه سختی را انتخاب کنید'), findsOneWidget);
+    await tester.tap(find.text('متوسط'));
     await settlePhase(tester);
-    await tester.ensureVisible(find.text('شروع نوبت'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('شروع نوبت'));
     await settlePhase(tester);
     expect(find.text('۰:۳۰'), findsOneWidget);

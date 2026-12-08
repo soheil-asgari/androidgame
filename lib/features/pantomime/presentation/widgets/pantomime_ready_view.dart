@@ -13,18 +13,78 @@ const Map<int, String> kPantomimeLevelLabels = {
   9: 'سخت',
 };
 
-/// Icons for the categories, by category id; unknown ids get a generic one.
-const Map<String, IconData> kPantomimeCategoryIcons = {
-  'movies': Icons.movie_rounded,
-  'objects': Icons.category_rounded,
-  'jobs': Icons.work_rounded,
+/// Accent color of each level card.
+const Map<int, Color> kPantomimeLevelColors = {
+  3: Color(0xFF4CAF50),
+  6: Color(0xFFFFB300),
+  9: Color(0xFFE53935),
 };
 
-/// "Hand the device to team X" screen: pick a category and a level, then start.
-class PantomimeReadyView extends StatelessWidget {
+/// Emojis of the level cards.
+const Map<int, String> kPantomimeLevelEmojis = {
+  3: '😊',
+  6: '🔥',
+  9: '💀',
+};
+
+/// Fallback emoji for categories without an explicit one.
+const String kPantomimeDefaultCategoryEmoji = '🎭';
+
+/// Steps of the turn flow, from intro to level pick.
+enum _TurnStep { intro, category, level }
+
+/// Full-screen flow for starting a turn: intro -> category -> level.
+class PantomimeReadyView extends StatefulWidget {
   const PantomimeReadyView({super.key, required this.game});
 
   final PantomimeGame game;
+
+  @override
+  State<PantomimeReadyView> createState() => _PantomimeReadyViewState();
+}
+
+class _PantomimeReadyViewState extends State<PantomimeReadyView> {
+  _TurnStep _step = _TurnStep.intro;
+
+  void _goBack() {
+    setState(() {
+      switch (_step) {
+        case _TurnStep.level:
+          _step = _TurnStep.category;
+        case _TurnStep.category || _TurnStep.intro:
+          _step = _TurnStep.intro;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final game = widget.game;
+    return switch (_step) {
+      _TurnStep.intro => _TurnIntroScreen(
+        game: game,
+        onContinue: () => setState(() => _step = _TurnStep.category),
+      ),
+      _TurnStep.category => _CategoryPickerScreen(
+        game: game,
+        onBack: _goBack,
+        onPick: () => setState(() => _step = _TurnStep.level),
+      ),
+      _TurnStep.level => _LevelPickerScreen(
+        game: game,
+        onBack: _goBack,
+        onPick: () => setState(() {}),
+      ),
+    };
+  }
+}
+
+/// Step 1: big team name, round number, scores, continue button.
+class _TurnIntroScreen extends StatelessWidget {
+  const _TurnIntroScreen({required this.game, required this.onContinue});
+
+  final PantomimeGame game;
+  final VoidCallback onContinue;
 
   @override
   Widget build(BuildContext context) {
@@ -32,105 +92,264 @@ class PantomimeReadyView extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final team = game.currentTeam;
     final color = teamColor(game, team);
-    final turn = PersianDigits.format(game.currentTeamIndex + 1);
-    final total = PersianDigits.format(game.teams.length);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-      children: [
-        Column(
-          children: [
-            Text(
-              'نوبت $turn از $total',
-              style: textTheme.bodyLarge?.copyWith(color: muted),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: color),
-              ),
-              child: Text(
-                team.name,
-                style: textTheme.headlineMedium?.copyWith(color: color),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        _SectionTitle('دسته‌بندی', textTheme),
-        const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.95,
-          children: [
-            for (final category in game.categories)
-              _CategoryCard(
-                category: category,
-                selected: category.id == game.currentCategory?.id,
-                onTap: () => game.selectTurn(
-                  category: category,
-                  level: game.currentLevel,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        _SectionTitle('درجه سختی', textTheme),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            for (final level in kPantomimeLevels) ...[
-              if (level != kPantomimeLevels.first) const SizedBox(width: 12),
-              Expanded(
-                child: _LevelCard(
-                  level: level,
-                  selected: level == game.currentLevel,
-                  categoryChosen: game.currentCategory != null,
-                  onTap: () => game.selectTurn(
-                    category: game.currentCategory ?? game.categories.first,
-                    level: level,
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'نوبت تیم',
+                    style: textTheme.titleLarge?.copyWith(color: muted),
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 36,
+                      vertical: 20,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: color, width: 2),
+                    ),
+                    child: Text(
+                      team.name,
+                      style: textTheme.displaySmall?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'راند ${PersianDigits.format(game.roundNumber)}',
+                    style: textTheme.headlineSmall?.copyWith(color: muted),
+                  ),
+                  const SizedBox(height: 32),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 24,
+                    runSpacing: 12,
+                    children: [
+                      for (final (index, t) in game.teams.indexed) ...[
+                        if (index > 0) ...[
+                          const SizedBox(width: 24),
+                          Text(
+                            '·',
+                            style: textTheme.titleLarge?.copyWith(color: muted),
+                          ),
+                          const SizedBox(width: 24),
+                        ],
+                        Column(
+                          children: [
+                            Text(
+                              t.name,
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: teamColor(game, t),
+                              ),
+                            ),
+                            Text(
+                              PersianDigits.format(t.score),
+                              style: textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 28),
-        FilledButton.icon(
-          onPressed: game.hasTurnSelection ? game.beginRound : null,
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 4),
-            child: Text('شروع نوبت', style: TextStyle(fontSize: 18)),
+            ),
+          ),
+          FilledButton.icon(
+            onPressed: onContinue,
+            icon: const Icon(Icons.arrow_back_rounded),
+            label: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: Text('ادامه', style: TextStyle(fontSize: 18)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Step 2: scrollable 2-column grid of category cards.
+class _CategoryPickerScreen extends StatelessWidget {
+  const _CategoryPickerScreen({
+    required this.game,
+    required this.onBack,
+    required this.onPick,
+  });
+
+  final PantomimeGame game;
+  final VoidCallback onBack;
+
+  /// Called after a category is selected.
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return Column(
+      children: [
+        _StepHeader(title: 'دسته‌بندی را انتخاب کنید', onBack: onBack),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              'دسته مورد نظر را لمس کنید',
+              style: textTheme.bodyMedium?.copyWith(color: muted),
+            ),
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'با فشردن دکمه، کارت اول نمایش داده می‌شود و زمان شروع می‌شود',
-          textAlign: TextAlign.center,
-          style: textTheme.bodySmall?.copyWith(color: muted),
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.4,
+            ),
+            itemCount: game.categories.length,
+            itemBuilder: (context, index) {
+              final category = game.categories[index];
+              return _CategoryCard(
+                category: category,
+                selected: category.id == game.currentCategory?.id,
+                onTap: () {
+                  game.selectTurn(
+                    category: category,
+                    level: game.currentLevel,
+                  );
+                  onPick();
+                },
+              );
+            },
+          ),
         ),
       ],
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text, this.textTheme);
+/// Step 3: three big level cards, then the start button.
+class _LevelPickerScreen extends StatelessWidget {
+  const _LevelPickerScreen({required this.game, required this.onBack, required this.onPick});
 
-  final String text;
-  final TextTheme textTheme;
+  final PantomimeGame game;
+  final VoidCallback onBack;
+
+  /// Called after a level is selected, to refresh the selection highlight.
+  final VoidCallback onPick;
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: textTheme.titleLarge);
+    final textTheme = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final category = game.currentCategory ?? game.categories.first;
+
+    return Column(
+      children: [
+        _StepHeader(title: 'درجه سختی را انتخاب کنید', onBack: onBack),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              'دسته: ${category.name}',
+              style: textTheme.bodyMedium?.copyWith(color: muted),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            children: [
+              for (final level in kPantomimeLevels) ...[
+                _LevelCard(
+                  level: level,
+                  selected: level == game.currentLevel,
+                  onTap: () {
+                    game.selectTurn(category: category, level: level);
+                    onPick();
+                  },
+                ),
+                const SizedBox(height: 12),
+              ],
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            children: [
+              FilledButton.icon(
+                onPressed: game.hasTurnSelection ? game.beginRound : null,
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Text('شروع نوبت', style: TextStyle(fontSize: 18)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'با فشردن دکمه، کارت اول نمایش داده می‌شود و زمان شروع می‌شود',
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Shared header with a back button for picker steps.
+class _StepHeader extends StatelessWidget {
+  const _StepHeader({required this.title, required this.onBack});
+
+  final String title;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'بازگشت',
+            icon: const Icon(Icons.arrow_forward_rounded),
+            onPressed: onBack,
+          ),
+          Expanded(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: textTheme.headlineSmall,
+            ),
+          ),
+          const SizedBox(width: 48),
+        ],
+      ),
+    );
   }
 }
 
@@ -148,14 +367,13 @@ class _CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final accent = selected ? AppColors.primary : AppColors.onSurfaceMuted;
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: selected
               ? AppColors.primary.withValues(alpha: 0.2)
@@ -169,19 +387,23 @@ class _CategoryCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              kPantomimeCategoryIcons[category.id] ?? Icons.style_rounded,
-              size: 32,
-              color: accent,
-            ),
-            const SizedBox(height: 8),
             Text(
-              category.name,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.labelLarge?.copyWith(
-                color: selected ? AppColors.onSurface : accent,
+              category.emoji ?? kPantomimeDefaultCategoryEmoji,
+              style: const TextStyle(fontSize: 30),
+            ),
+            const SizedBox(height: 6),
+            Flexible(
+              child: Text(
+                category.name,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleMedium?.copyWith(
+                  color: selected
+                      ? AppColors.onSurface
+                      : AppColors.onSurfaceMuted,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -192,59 +414,62 @@ class _CategoryCard extends StatelessWidget {
 }
 
 class _LevelCard extends StatelessWidget {
-  const _LevelCard({
-    required this.level,
-    required this.selected,
-    required this.categoryChosen,
-    required this.onTap,
-  });
+  const _LevelCard({required this.level, required this.selected, required this.onTap});
 
   final int level;
   final bool selected;
-
-  /// False until a category is chosen; the card is then dimmed and inert.
-  final bool categoryChosen;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final accent = selected
-        ? AppColors.tertiary
-        : categoryChosen
-        ? AppColors.onSurfaceMuted
-        : AppColors.onSurfaceMuted.withValues(alpha: 0.4);
+    final accent = kPantomimeLevelColors[level]!;
 
     return InkWell(
-      onTap: categoryChosen ? onTap : null,
-      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.tertiary.withValues(alpha: 0.2)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
+              ? accent.withValues(alpha: 0.25)
+              : accent.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: selected ? AppColors.tertiary : AppColors.surfaceHigh,
-            width: 2,
+            color: selected ? accent : accent.withValues(alpha: 0.4),
+            width: selected ? 3 : 2,
           ),
         ),
-        child: Column(
+        child: Row(
           children: [
-            Text(
-              PersianDigits.format(level),
-              style: textTheme.headlineSmall?.copyWith(
-                color: selected ? AppColors.onSurface : accent,
-                fontWeight: FontWeight.w800,
+            const SizedBox(width: 20),
+            Text(kPantomimeLevelEmojis[level]!, style: const TextStyle(fontSize: 40)),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    kPantomimeLevelLabels[level]!,
+                    style: textTheme.titleLarge?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${PersianDigits.format(level)} امتیاز به ازای هر کارت',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              '${kPantomimeLevelLabels[level]} · ${PersianDigits.format(level)} امتیاز',
-              style: textTheme.labelMedium?.copyWith(color: accent),
-            ),
+            if (selected)
+              Icon(Icons.check_circle_rounded, color: accent, size: 32),
+            const SizedBox(width: 20),
           ],
         ),
       ),

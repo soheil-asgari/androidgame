@@ -19,12 +19,16 @@ class PantomimeCategory {
     required this.id,
     required this.name,
     required this.levels,
+    this.emoji,
   });
 
   final String id;
 
   /// Persian name shown in the UI.
   final String name;
+
+  /// Emoji shown next to the name in the picker.
+  final String? emoji;
 
   final List<PantomimeLevel> levels;
 }
@@ -81,6 +85,7 @@ class PantomimeWordBook {
         PantomimeCategory(
           id: category['id'] as String,
           name: category['name'] as String,
+          emoji: category['emoji'] as String?,
           levels: List.unmodifiable([
             for (final entry in category['levels'] as List<dynamic>)
               PantomimeLevel(

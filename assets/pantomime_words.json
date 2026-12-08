@@ -2,6 +2,7 @@
   {
     "id": "movies",
     "name": "فیلم و سریال",
+    "emoji": "🎬",
     "levels": [
       {
         "level": 3,
@@ -73,6 +74,7 @@
   {
     "id": "objects",
     "name": "اشیا",
+    "emoji": "📦",
     "levels": [
       {
         "level": 3,
@@ -144,6 +146,7 @@
   {
     "id": "jobs",
     "name": "شغل‌ها",
+    "emoji": "💼",
     "levels": [
       {
         "level": 3,
