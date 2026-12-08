@@ -183,8 +183,8 @@ class _TurnIntroScreen extends StatelessWidget {
   }
 }
 
-/// Step 2: scrollable 2-column grid of category cards.
-class _CategoryPickerScreen extends StatelessWidget {
+/// Step 2: searchable 3-column grid of category cards.
+class _CategoryPickerScreen extends StatefulWidget {
   const _CategoryPickerScreen({
     required this.game,
     required this.onBack,
@@ -198,48 +198,67 @@ class _CategoryPickerScreen extends StatelessWidget {
   final VoidCallback onPick;
 
   @override
+  State<_CategoryPickerScreen> createState() => _CategoryPickerScreenState();
+}
+
+class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
+  String _query = '';
+
+  @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final categories = [
+      for (final category in widget.game.categories)
+        if (category.name.contains(_query)) category,
+    ];
 
     return Column(
       children: [
-        _StepHeader(title: 'دسته‌بندی را انتخاب کنید', onBack: onBack),
+        _StepHeader(title: 'دسته‌بندی را انتخاب کنید', onBack: widget.onBack),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              'دسته مورد نظر را لمس کنید',
-              style: textTheme.bodyMedium?.copyWith(color: muted),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          child: TextField(
+            onChanged: (value) => setState(() => _query = value.trim()),
+            decoration: const InputDecoration(
+              hintText: 'جستجوی دسته‌بندی…',
+              prefixIcon: Icon(Icons.search_rounded),
             ),
           ),
         ),
         Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.4,
-            ),
-            itemCount: game.categories.length,
-            itemBuilder: (context, index) {
-              final category = game.categories[index];
-              return _CategoryCard(
-                category: category,
-                selected: category.id == game.currentCategory?.id,
-                onTap: () {
-                  game.selectTurn(
-                    category: category,
-                    level: game.currentLevel,
-                  );
-                  onPick();
-                },
-              );
-            },
-          ),
+          child: categories.isEmpty
+              ? Center(
+                  child: Text(
+                    'دسته‌ای پیدا نشد',
+                    style: textTheme.bodyLarge?.copyWith(color: muted),
+                  ),
+                )
+              : GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 0.9,
+                  ),
+                  itemCount: categories.length,
+                  itemBuilder: (context, index) {
+                    final category = categories[index];
+                    return _CategoryCard(
+                      category: category,
+                      accent: AppColors.accents[index % AppColors.accents.length],
+                      selected: category.id == widget.game.currentCategory?.id,
+                      onTap: () {
+                        widget.game.selectTurn(
+                          category: category,
+                          level: widget.game.currentLevel,
+                        );
+                        widget.onPick();
+                      },
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -356,11 +375,13 @@ class _StepHeader extends StatelessWidget {
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.category,
+    required this.accent,
     required this.selected,
     required this.onTap,
   });
 
   final PantomimeCategory category;
+  final Color accent;
   final bool selected;
   final VoidCallback onTap;
 
@@ -373,15 +394,15 @@ class _CategoryCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.primary.withValues(alpha: 0.2)
-              : AppColors.surface,
+              ? accent.withValues(alpha: 0.25)
+              : accent.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.surfaceHigh,
-            width: 2,
+            color: selected ? accent : accent.withValues(alpha: 0.4),
+            width: selected ? 3 : 2,
           ),
         ),
         child: Column(
@@ -389,7 +410,7 @@ class _CategoryCard extends StatelessWidget {
           children: [
             Text(
               category.emoji ?? kPantomimeDefaultCategoryEmoji,
-              style: const TextStyle(fontSize: 30),
+              style: const TextStyle(fontSize: 28),
             ),
             const SizedBox(height: 6),
             Flexible(
@@ -398,11 +419,10 @@ class _CategoryCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.titleMedium?.copyWith(
-                  color: selected
-                      ? AppColors.onSurface
-                      : AppColors.onSurfaceMuted,
+                style: textTheme.bodySmall?.copyWith(
+                  color: selected ? accent : AppColors.onSurfaceMuted,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  height: 1.2,
                 ),
               ),
             ),
